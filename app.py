@@ -159,7 +159,7 @@ def save_wish_to_github(wish_text: str, language: str) -> tuple[bool, str]:
         token = st.secrets.get("GITHUB_TOKEN", cfg.get("token", ""))
         repo = st.secrets.get("GITHUB_REPO", cfg.get("repo", ""))
         branch = st.secrets.get("GITHUB_BRANCH", cfg.get("branch", "main"))
-        file_path = st.secrets.get("GITHUB_WISHES_PATH", "data/wishes.json")
+        file_path = st.secrets.get("GITHUB_WISHES_PATH", "wishes.json")
     except Exception:
         return False, "GitHub Secrets are not configured."
 
@@ -202,7 +202,30 @@ def save_wish_to_github(wish_text: str, language: str) -> tuple[bool, str]:
         saved = requests.put(api_url, headers=headers, json=payload, timeout=20)
         if saved.status_code in (200, 201):
             return True, "Saved to GitHub."
-        return False, f"GitHub save failed ({saved.status_code})."
+        try:
+            api_message = saved.json().get("message", "")
+        except ValueError:
+            api_message = ""
+        # Return GitHub's diagnostic message, but never include request headers or token.
+        if saved.status_code == 403:
+            if "protected branch" in api_message.lower():
+                hint = " The target branch is protected; allow this write or use an unprotected branch."
+            elif "resource not accessible" in api_message.lower():
+                hint = " The token does not have sufficient repository permissions. Grant Contents: Read and write to this repository."
+            elif "rate limit" in api_message.lower():
+                hint = " GitHub API rate limit reached; wait and retry."
+            else:
+                hint = " Check token permissions, repository access, and branch protection."
+        elif saved.status_code == 404:
+            hint = " Check that the repository, branch, and wishes.json path exist and are accessible to the token."
+        elif saved.status_code == 409:
+            hint = " The file changed during the save. Retry the submission."
+        else:
+            hint = ""
+        detail = f"GitHub save failed ({saved.status_code})."
+        if api_message:
+            detail += f" GitHub says: {api_message}."
+        return False, detail + hint
     except requests.RequestException:
         return False, "Could not reach GitHub. Please try again."
     except (ValueError, KeyError, TypeError):
@@ -342,7 +365,7 @@ with tabs[2]:
                 st.success(t["thanks"])
                 st.markdown(f"> {wish.strip()}")
             else:
-                st.error(("Пожеланието не беше записано. Администраторът трябва да конфигурира GitHub Secrets. " if L == "bg" else "The wish was not saved. The administrator needs to configure GitHub Secrets. ") + detail)
+                st.error(("Пожеланието не беше записано. Провери GitHub Secrets и разрешенията на токена. " if L == "bg" else "The wish was not saved. Check GitHub Secrets and token permissions. ") + detail)
         else:
             st.warning("Моля, напиши кратко пожелание." if L == "bg" else "Please write a short wish.")
 
