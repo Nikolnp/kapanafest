@@ -297,17 +297,17 @@ tabs = st.tabs([
 ])
 
 with tabs[0]:
-    st.header(t["story_title"])
-    for i, (heading, paragraph) in enumerate(t["story"], 1):
-        st.markdown(f'<div class="story-card"><b>{i:02d} · {heading}</b><br>{paragraph}</div>', unsafe_allow_html=True)
-    st.caption(t["story_note"])
-
-with tabs[1]:
     st.header(t["game_title"])
     st.write(t["game_intro"])
     with st.expander("ℹ️ " + t["how_title"], expanded=True):
         for step in t["how"]:
             st.markdown(f"- {step}")
+
+with tabs[1]:
+    st.header(t["story_title"])
+    for i, (heading, paragraph) in enumerate(t["story"], 1):
+        st.markdown(f'<div class="story-card"><b>{i:02d} · {heading}</b><br>{paragraph}</div>', unsafe_allow_html=True)
+    st.caption(t["story_note"])
     st.divider()
 
     if "completed" not in st.session_state:
