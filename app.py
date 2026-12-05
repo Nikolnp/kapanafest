@@ -302,12 +302,6 @@ with tabs[0]:
     with st.expander("ℹ️ " + t["how_title"], expanded=True):
         for step in t["how"]:
             st.markdown(f"- {step}")
-with tabs[2]:
-    st.header(t["story_title"])
-    for i, (heading, paragraph) in enumerate(t["story"], 1):
-        st.markdown(f'<div class="story-card"><b>{i:02d} · {heading}</b><br>{paragraph}</div>', unsafe_allow_html=True)
-    st.caption(t["story_note"])
-    st.divider()
 
     if "completed" not in st.session_state:
         st.session_state.completed = set()
@@ -370,6 +364,12 @@ with tabs[1]:
             st.warning("Моля, напиши кратко пожелание." if L == "bg" else "Please write a short wish.")
 
 st.divider()
+with tabs[2]:
+    st.header(t["story_title"])
+    for i, (heading, paragraph) in enumerate(t["story"], 1):
+        st.markdown(f'<div class="story-card"><b>{i:02d} · {heading}</b><br>{paragraph}</div>', unsafe_allow_html=True)
+    st.caption(t["story_note"])
+    st.divider()
 st.caption(t["footer"])
 
 st.markdown(
