@@ -9,7 +9,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(
-    page_title="Коледният дух ни свързва | Plovdiv Connects",
+    page_title="Коледният дух ни свързва | The holiday spirit Connects us",
     page_icon="🎄",
     layout="centered",
     initial_sidebar_state="collapsed",
@@ -371,10 +371,12 @@ with tabs[2]:
             st.warning("Моля, напиши кратко пожелание." if L == "bg" else "Please write a short wish.")
 
 st.divider()
-st.markdown("**🔓 Open source • Отворен код**")
-if L == "bg":
-    st.caption("Това е обществен open-source проект. Съдържанието и публикуваните пожелания в хранилището са публично достъпни и могат да бъдат разглеждани от всеки. Не изпращайте лични или чувствителни данни. Кодът е предоставен под MIT лиценз.")
-else:
-    st.caption("This is a community open-source project. The content and wishes published in the repository are public and viewable by anyone. Do not submit personal or sensitive data. The code is released under the MIT License.")
 st.caption(t["footer"])
-st.caption("💛 Friendship • Love • Family • Community • Identity")
+
+st.markdown(
+    '💛 Friendship • Love • Family • Community • Identity  '
+    '<br>Created by '
+    '<a href="https://www.linkedin.com/in/nikoleta-petkova/" '
+    'target="_blank">Nikoleta Petkova</a>',
+    unsafe_allow_html=True
+)
