@@ -9,7 +9,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(
-    page_title="Пловдив ни свързва | Plovdiv Connects",
+    page_title="Коледният дух ни свързва | Plovdiv Connects",
     page_icon="🎄",
     layout="centered",
     initial_sidebar_state="collapsed",
@@ -31,7 +31,7 @@ TEXT = {
             ("Домът", "Когато светлините заблестяха, Мила разбра, че домът не е само мястото, където живееш. Домът е и хората, с които споделяш време, грижа, истории и надежда."),
             ("Твоят край", "Историята не свършва тук. Тя продължава с всеки разговор, подадена ръка и ново приятелство. Следващата глава може да бъде написана от теб."),
         ],
-        "game_title": "Игра: Пловдив ни свързва",
+        "game_title": "Игра: Коледният дух ни свързва",
         "game_intro": "Изтегли карта, изпълни предизвикателството самостоятелно или с приятел и отбележи, когато си готов/а. Не е състезание — целта е да се свържем.",
         "how_title": "Как се играе",
         "how": [
@@ -270,7 +270,7 @@ if poster.exists():
 
 st.markdown(f"""
 <div class="hero">
-  <h1>🎄 {'Пловдив ни свързва' if L == 'bg' else 'Plovdiv Connects'}</h1>
+  <h1>🎄 {'Коледният дух ни свързва' if L == 'bg' else 'Plovdiv Connects'}</h1>
   <p>{t['tagline']}</p>
 </div>
 """, unsafe_allow_html=True)
@@ -290,9 +290,10 @@ if video.exists():
         st.video(str(video))
 
 tabs = st.tabs([
-    "📖 " + ("История" if L == "bg" else "Story"),
     "🎲 " + ("Игра" if L == "bg" else "Game"),
     "💬 " + ("Разговор" if L == "bg" else "Conversation"),
+    "📖 " + ("История" if L == "bg" else "Story"),
+
 ])
 
 with tabs[0]:
