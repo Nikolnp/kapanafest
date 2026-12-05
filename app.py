@@ -9,7 +9,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(
-    page_title="Коледният дух ни свързва | The Holiday Spirit Connects us",
+    page_title="Коледният дух ни свързва | The Holiday Spirit Connects",
     page_icon="🎄",
     layout="centered",
     initial_sidebar_state="collapsed",
