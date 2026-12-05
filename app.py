@@ -1,5 +1,11 @@
 import random
+import base64
+import json
+from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
+
+import requests
 import streamlit as st
 
 st.set_page_config(
@@ -146,24 +152,83 @@ QUESTIONS = {
     ],
 }
 
+def save_wish_to_github(wish_text: str, language: str) -> tuple[bool, str]:
+    """Append an anonymous wish to data/wishes.json in the configured GitHub repo."""
+    try:
+        cfg = st.secrets.get("github", {})
+        token = st.secrets.get("GITHUB_TOKEN", cfg.get("token", ""))
+        repo = st.secrets.get("GITHUB_REPO", cfg.get("repo", ""))
+        branch = st.secrets.get("GITHUB_BRANCH", cfg.get("branch", "main"))
+        file_path = st.secrets.get("GITHUB_WISHES_PATH", "data/wishes.json")
+    except Exception:
+        return False, "GitHub Secrets are not configured."
+
+    if not token or not repo or "/" not in repo:
+        return False, "GitHub storage is not configured yet."
+
+    api_url = f"https://api.github.com/repos/{repo}/contents/{quote(file_path, safe='/')}"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    try:
+        current = requests.get(api_url, headers=headers, params={"ref": branch}, timeout=15)
+        sha = None
+        if current.status_code == 200:
+            file_info = current.json()
+            sha = file_info.get("sha")
+            raw = base64.b64decode(file_info.get("content", "")).decode("utf-8")
+            wishes = json.loads(raw) if raw.strip() else []
+        elif current.status_code == 404:
+            wishes = []
+        else:
+            return False, f"GitHub read failed ({current.status_code})."
+
+        wishes.append({
+            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "language": language,
+            "wish": wish_text.strip(),
+        })
+        payload = {
+            "message": "Add a community wish from Plovdiv Connects",
+            "content": base64.b64encode(
+                json.dumps(wishes, ensure_ascii=False, indent=2).encode("utf-8")
+            ).decode("ascii"),
+            "branch": branch,
+        }
+        if sha:
+            payload["sha"] = sha
+        saved = requests.put(api_url, headers=headers, json=payload, timeout=20)
+        if saved.status_code in (200, 201):
+            return True, "Saved to GitHub."
+        return False, f"GitHub save failed ({saved.status_code})."
+    except requests.RequestException:
+        return False, "Could not reach GitHub. Please try again."
+    except (ValueError, KeyError, TypeError):
+        return False, "The wishes file could not be read. Check data/wishes.json."
+
+
 # Styling
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
-.stApp { background: #fffaf3; color: #29231f; }
-.block-container { max-width: 900px; padding-top: 1.4rem; padding-bottom: 3rem; }
-h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif !important; color: #9e171c; }
-p, li, div { font-family: 'DM Sans', sans-serif; }
-.hero { background: linear-gradient(135deg,#bd151b,#8e1018); color: #fff8df; padding: 1.5rem; border-radius: 20px; text-align:center; }
-.hero h1 { color:#fff1c7 !important; font-size:2.5rem; margin-bottom:.2rem; }
-.hero p { color:#fff8df; margin-bottom:0; }
-.story-card { background:#fff; border:1px solid #f0dfc7; border-left:6px solid #d5a74c; border-radius:14px; padding:1rem 1.2rem; margin:.7rem 0; box-shadow:0 3px 12px rgba(80,40,20,.05); }
-.challenge { background:#fff; border:2px solid #e8c77d; border-radius:18px; padding:1.3rem; text-align:center; }
-.challenge h3 { margin-top:.3rem; }
-.small-note { color:#76685c; font-size:.88rem; }
-div.stButton > button { border-radius:12px; font-weight:700; border:1px solid #b41c22; }
-div.stButton > button[kind="primary"] { background:#b51c22; color:white; }
-[data-testid="stProgressBar"] > div > div { background:#b51c22; }
+.stApp { background: linear-gradient(180deg,#fff8eb 0%,#fffdf8 45%,#f0fbf5 100%); color:#29231f; }
+.block-container { max-width: 930px; padding-top: 1.1rem; padding-bottom: 3rem; }
+h1,h2,h3 { font-family:'Playfair Display',Georgia,serif !important; color:#9e171c; }
+p,li,div { font-family:'DM Sans',sans-serif; }
+.hero { background:linear-gradient(120deg,#a80f1b 0%,#e02c32 48%,#bd7b20 100%); color:#fff8df; padding:1.65rem 1.4rem; border-radius:22px; text-align:center; box-shadow:0 12px 30px rgba(145,20,25,.18); border:1px solid rgba(255,255,255,.25); }
+.hero h1 { color:#fff1c7 !important; font-size:2.55rem; margin-bottom:.2rem; text-shadow:0 2px 8px rgba(0,0,0,.15); }
+.hero p { color:#fff8df; margin-bottom:0; font-size:1.05rem; }
+.story-card { background:linear-gradient(110deg,#fff 0%,#fffaf0 100%); border:1px solid #f0dfc7; border-left:6px solid #d5a74c; border-radius:15px; padding:1rem 1.2rem; margin:.75rem 0; box-shadow:0 4px 14px rgba(80,40,20,.06); }
+.challenge { background:linear-gradient(135deg,#fff7df 0%,#fff 55%,#e9f8ef 100%); border:2px solid #e8c77d; border-radius:20px; padding:1.4rem; text-align:center; box-shadow:0 8px 24px rgba(118,75,20,.08); }
+.challenge h3 { margin-top:.3rem; color:#a51b22; }
+[data-testid="stTabs"] button[aria-selected="true"] { color:#a51b22; border-bottom-color:#d6a542; }
+div.stButton > button { border-radius:13px; font-weight:700; border:1px solid #b41c22; min-height:2.8rem; }
+div.stButton > button[kind="primary"] { background:linear-gradient(90deg,#b51c22,#d24a2e); color:white; border:0; }
+[data-testid="stProgressBar"] > div > div { background:linear-gradient(90deg,#1d8b63,#e0a832); }
+[data-testid="stAlert"] { border-radius:14px; }
+a { color:#a51b22 !important; font-weight:700; }
 footer {visibility:hidden;}
 </style>
 """, unsafe_allow_html=True)
@@ -189,9 +254,17 @@ st.markdown(f"""
 
 st.write("")
 st.write(t["intro"])
+site_label = "🌐 Официален сайт на Капана" if L == "bg" else "🌐 Official Kapana website"
+st.markdown(f"[**{site_label} — kapana.eu**](https://kapana.eu/)")
 
 if market.exists():
     st.image(str(market), use_container_width=True, caption="Капана • Коледен базар / Kapana • Christmas Market")
+if aerial.exists():
+    with st.expander("🌃 " + ("Пловдив отвисоко" if L == "bg" else "Plovdiv from above")):
+        st.image(str(aerial), use_container_width=True)
+if video.exists():
+    with st.expander("🎬 " + ("Празнично видео" if L == "bg" else "Holiday video")):
+        st.video(str(video))
 
 tabs = st.tabs([
     "📖 " + ("История" if L == "bg" else "Story"),
@@ -204,11 +277,6 @@ with tabs[0]:
     for i, (heading, paragraph) in enumerate(t["story"], 1):
         st.markdown(f'<div class="story-card"><b>{i:02d} · {heading}</b><br>{paragraph}</div>', unsafe_allow_html=True)
     st.caption(t["story_note"])
-    if aerial.exists():
-        st.image(str(aerial), use_container_width=True, caption="Пловдив през зимата / Plovdiv in winter")
-    if video.exists():
-        with st.expander("🎬 " + ("Виж празничното видео" if L == "bg" else "Watch the holiday video")):
-            st.video(str(video))
 
 with tabs[1]:
     st.header(t["game_title"])
@@ -263,13 +331,26 @@ with tabs[2]:
     st.subheader(t["closing_title"])
     st.write(t["closing"])
     wish = st.text_area(t["placeholder"], max_chars=300, key=f"wish_{L}")
+    public_notice = ("Преди изпращане: пожеланието ще бъде записано в публичен GitHub файл. Не добавяй имена, телефони, имейли или друга лична информация."
+                     if L == "bg" else
+                     "Before submitting: your wish will be stored in a public GitHub file. Do not include names, phone numbers, email addresses or other personal information.")
+    st.info("🔓 " + public_notice)
     if st.button(t["submit"], type="primary"):
         if wish.strip():
-            st.success(t["thanks"])
-            st.markdown(f"> {wish.strip()}")
+            ok, detail = save_wish_to_github(wish, L)
+            if ok:
+                st.success(t["thanks"])
+                st.markdown(f"> {wish.strip()}")
+            else:
+                st.error(("Пожеланието не беше записано. Администраторът трябва да конфигурира GitHub Secrets. " if L == "bg" else "The wish was not saved. The administrator needs to configure GitHub Secrets. ") + detail)
         else:
             st.warning("Моля, напиши кратко пожелание." if L == "bg" else "Please write a short wish.")
 
 st.divider()
+st.markdown("**🔓 Open source • Отворен код**")
+if L == "bg":
+    st.caption("Това е обществен open-source проект. Съдържанието и публикуваните пожелания в хранилището са публично достъпни и могат да бъдат разглеждани от всеки. Не изпращайте лични или чувствителни данни. Кодът е предоставен под MIT лиценз.")
+else:
+    st.caption("This is a community open-source project. The content and wishes published in the repository are public and viewable by anyone. Do not submit personal or sensitive data. The code is released under the MIT License.")
 st.caption(t["footer"])
 st.caption("💛 Friendship • Love • Family • Community • Identity")
