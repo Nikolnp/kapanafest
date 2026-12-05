@@ -302,8 +302,7 @@ with tabs[0]:
     with st.expander("ℹ️ " + t["how_title"], expanded=True):
         for step in t["how"]:
             st.markdown(f"- {step}")
-
-with tabs[1]:
+with tabs[2]:
     st.header(t["story_title"])
     for i, (heading, paragraph) in enumerate(t["story"], 1):
         st.markdown(f'<div class="story-card"><b>{i:02d} · {heading}</b><br>{paragraph}</div>', unsafe_allow_html=True)
@@ -345,7 +344,7 @@ with tabs[1]:
         st.rerun()
     st.info(t["safe"])
 
-with tabs[2]:
+with tabs[1]:
     st.header(t["prompt"])
     qset = QUESTIONS[L]
     for i, (q, prompt) in enumerate(qset):
