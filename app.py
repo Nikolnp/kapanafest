@@ -9,7 +9,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(
-    page_title="Коледният дух ни свързва | The holiday spirit Connects us",
+    page_title="Коледният дух ни свързва | The Holiday Spirit Connects us",
     page_icon="🎄",
     layout="centered",
     initial_sidebar_state="collapsed",
@@ -72,7 +72,7 @@ TEXT = {
             ("A sense of home", "As the lights came on, Mila realised that home is not only the place where you live. Home is also the people with whom you share time, care, stories and hope."),
             ("Your ending", "The story does not end here. It continues with every conversation, helping hand and new friendship. You can write the next chapter."),
         ],
-        "game_title": "Game: Plovdiv Connects",
+        "game_title": "Game: The Holiday Spirit Connects",
         "game_intro": "Draw a card, complete the challenge alone or with a friend, and mark it as done. This is not a competition — the goal is to connect.",
         "how_title": "How to play",
         "how": [
